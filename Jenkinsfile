@@ -2,26 +2,30 @@
 pipeline {
     agent any
 
-    stages {
+    environment {
+        ENV_FILE = '/etc/college-dashboard/.env'
+        APP_DIR = 'college-dashboard-docker'
+    }
 
+    stages {
         stage('Checkout') {
             steps {
-                echo 'Checking out College Dashboard source code'
+                echo 'Source code checked out from GitHub'
             }
         }
 
         stage('Build Docker Images') {
             steps {
-                dir('college-dashboard-docker') {
-                    sh 'docker compose build'
+                dir("${APP_DIR}") {
+                    sh 'docker compose --env-file "$ENV_FILE" build'
                 }
             }
         }
 
         stage('Deploy Application') {
             steps {
-                dir('college-dashboard-docker') {
-                    sh 'docker compose up -d'
+                dir("${APP_DIR}") {
+                    sh 'docker compose --env-file "$ENV_FILE" up -d'
                 }
             }
         }
@@ -29,7 +33,8 @@ pipeline {
         stage('Verify Deployment') {
             steps {
                 sh 'docker ps'
-                echo 'College Dashboard deployment completed'
+                sh 'docker compose --env-file "$ENV_FILE" -f "${APP_DIR}/docker-compose.yml" ps'
+                sh 'curl -fsS http://localhost/api/health'
             }
         }
     }
@@ -38,9 +43,9 @@ pipeline {
         success {
             echo 'CI/CD Pipeline completed successfully!'
         }
-
         failure {
             echo 'CI/CD Pipeline failed. Check Console Output.'
         }
     }
 }
+
