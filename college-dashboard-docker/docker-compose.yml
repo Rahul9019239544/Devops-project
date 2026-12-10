@@ -1,0 +1,62 @@
+services:
+  database:
+    image: mysql:8.0
+    container_name: college-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CollegeDocker123!}
+      MYSQL_DATABASE: college_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - college-network
+
+  backend:
+    build:
+      context: ./backend
+    container_name: college-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://root:${MYSQL_ROOT_PASSWORD:-CollegeDocker123!}@database:3306/college_db
+      SECRET_KEY: ${SECRET_KEY:-replace-this-with-a-long-random-secret-before-production}
+      ALLOWED_ORIGINS: http://localhost,http://127.0.0.1
+    depends_on:
+      database:
+        condition: service_healthy
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - college-network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: college-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    networks:
+      - college-network
+
+volumes:
+  mysql_data:
+
+networks:
+  college-network:
+    driver: bridge

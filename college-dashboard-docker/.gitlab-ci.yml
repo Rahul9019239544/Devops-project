@@ -1,0 +1,10 @@
+stages:
+  - test
+
+hello_pipeline:
+  stage: test
+  script:
+    - echo "College Dashboard CI/CD Started"
+    - echo "Running on AWS EC2 GitLab Runner"
+    - docker --version
+    - docker ps
