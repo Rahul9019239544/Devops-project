@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: college-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: college-backend
+  template:
+    metadata:
+      labels:
+        app: college-backend
+    spec:
+      containers:
+        - name: backend
+          image: college-dashboard-docker-backend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: college-db-secret
+                  key: DATABASE_USER
+
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: college-db-secret
+                  key: DATABASE_PASSWORD
+
+            - name: DATABASE_URL
+              value: "mysql+pymysql://$(DATABASE_USER):$(DATABASE_PASSWORD)@172.31.1.97:3306/college_db"

@@ -2,6 +2,8 @@ services:
   database:
     image: mysql:8.0
     container_name: college-db
+    ports:
+      - "172.31.1.97:3306:3306"
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CollegeDocker123!}

@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: college-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: college-frontend
+  template:
+    metadata:
+      labels:
+        app: college-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: college-frontend-k8s:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 80
