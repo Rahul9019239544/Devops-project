@@ -3,8 +3,9 @@ pipeline {
     agent any
 
     environment {
-        ENV_FILE = '/etc/college-dashboard/.env'
         APP_DIR = 'college-dashboard-docker'
+        IMAGE_DIR = '/var/lib/jenkins/k8s-images'
+        KUBECONFIG = '/var/lib/jenkins/.kube/config'
     }
 
     stages {
@@ -14,37 +15,87 @@ pipeline {
             }
         }
 
-        stage('Build Docker Images') {
+        stage('Build Backend Image') {
             steps {
-                dir("${APP_DIR}") {
-                    sh 'docker compose --env-file "$ENV_FILE" build'
-                }
+                sh '''
+                    docker build \
+                    -t college-dashboard-docker-backend:latest \
+                    "$APP_DIR/backend"
+                '''
             }
         }
 
-        stage('Deploy Application') {
+        stage('Build Frontend Image') {
             steps {
-                dir("${APP_DIR}") {
-                    sh 'docker compose --env-file "$ENV_FILE" up -d'
-                }
+                sh '''
+                    docker build \
+                    -f "$APP_DIR/frontend/Dockerfile.k8s" \
+                    -t college-frontend-k8s:latest \
+                    "$APP_DIR/frontend"
+                '''
+            }
+        }
+
+        stage('Export Images') {
+            steps {
+                sh '''
+                    mkdir -p "$IMAGE_DIR"
+
+                    docker save college-dashboard-docker-backend:latest \
+                    -o "$IMAGE_DIR/backend.tar"
+
+                    docker save college-frontend-k8s:latest \
+                    -o "$IMAGE_DIR/frontend.tar"
+                '''
+            }
+        }
+
+        stage('Import Images into K3s') {
+            steps {
+                sh '''
+                    sudo -n /usr/local/sbin/jenkins-k3s-import
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    k3s kubectl --kubeconfig="$KUBECONFIG" \
+                    apply -f kubernetes/
+
+                    k3s kubectl --kubeconfig="$KUBECONFIG" \
+                    rollout restart deployment/college-backend
+
+                    k3s kubectl --kubeconfig="$KUBECONFIG" \
+                    rollout restart deployment/college-frontend
+                '''
             }
         }
 
         stage('Verify Deployment') {
             steps {
-                sh 'docker ps'
-                sh 'docker compose --env-file "$ENV_FILE" -f "${APP_DIR}/docker-compose.yml" ps'
-                sh 'curl -fsS http://localhost/api/health'
+                sh '''
+                    k3s kubectl --kubeconfig="$KUBECONFIG" \
+                    rollout status deployment/college-backend --timeout=180s
+
+                    k3s kubectl --kubeconfig="$KUBECONFIG" \
+                    rollout status deployment/college-frontend --timeout=180s
+
+                    curl -fsS http://localhost:30080/api/health
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'CI/CD Pipeline completed successfully!'
+            echo 'Kubernetes CI/CD Pipeline completed successfully!'
+            sh 'rm -f "$IMAGE_DIR/backend.tar" "$IMAGE_DIR/frontend.tar"'
         }
+
         failure {
-            echo 'CI/CD Pipeline failed. Check Console Output.'
+            echo 'Pipeline failed. Check Jenkins Console Output.'
         }
     }
 }
