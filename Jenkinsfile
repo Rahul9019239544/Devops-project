@@ -9,6 +9,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 echo 'Source code checked out from GitHub'
@@ -83,7 +84,21 @@ pipeline {
                     rollout status deployment/college-frontend --timeout=180s
 
                     NODE_IP=$(hostname -I | awk '{print $1}')
-                    curl -fsS "http://${NODE_IP}:30080/api/health"
+
+                    echo "Checking application at ${NODE_IP}:30080"
+
+                    for i in {1..10}; do
+                        if curl -fsS "http://${NODE_IP}:30080/api/health"; then
+                            echo "Application health check passed"
+                            exit 0
+                        fi
+
+                        echo "Waiting for application health check... Attempt $i"
+                        sleep 5
+                    done
+
+                    echo "Application health check failed"
+                    exit 1
                 '''
             }
         }
