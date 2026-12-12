@@ -1,95 +1,332 @@
-# college-dashboard-devops
+# College Dashboard – End-to-End DevOps CI/CD Project
 
+An end-to-end DevOps implementation of a College Dashboard application using Docker, Jenkins, Kubernetes (K3s), and AWS EC2.
 
+The project demonstrates automated application building, containerization, image management, Kubernetes deployment, and application health verification through a Jenkins CI/CD pipeline.
 
-## Getting started-
+## Project Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The College Dashboard is a web application with a frontend, backend API, and MySQL database.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+The application is deployed using Docker Compose and Kubernetes. Jenkins automates the Kubernetes deployment whenever new code is pushed to the GitHub repository.
 
-## Add your files
+### Key Objectives
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- Containerize frontend and backend applications using Docker.
+- Deploy a multi-tier application on AWS EC2.
+- Automate builds and deployments using Jenkins.
+- Orchestrate application containers using Kubernetes.
+- Implement GitHub webhook-based CI/CD automation.
+- Verify application availability using health checks.
 
+## Architecture
+
+```text
+                 Developer
+                     |
+                     v
+               GitHub Repository
+                     |
+               Push Webhook
+                     |
+                     v
+                  Jenkins
+                     |
+             Checkout Source Code
+                     |
+                     v
+             Build Docker Images
+              /              \
+             v                v
+       Backend Image     Frontend Image
+              \              /
+               v            v
+                Export Images
+                     |
+                     v
+                Import into K3s
+                     |
+                     v
+              Kubernetes Deploy
+                /          \
+               v            v
+          Frontend        Backend
+          Service         Service
+               \            /
+                v          v
+                  MySQL DB
+                     |
+                     v
+             Health Check Verification
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/chyaterahul/college-dashboard-devops.git
-git branch -M main
-git push -uf origin main
+
+## Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| AWS EC2 | Cloud hosting |
+| Linux / Amazon Linux 2023 | Server operating system |
+| Git | Version control |
+| GitHub | Source code management |
+| Jenkins | CI/CD automation |
+| Docker | Application containerization |
+| Docker Compose | Multi-container application |
+| Kubernetes (K3s) | Container orchestration |
+| Python / FastAPI | Backend API |
+| React / Vite | Frontend |
+| Nginx | Frontend web server and reverse proxy |
+| MySQL 8.0 | Database |
+
+## Application Architecture
+
+The application consists of three main components.
+
+### 1. Frontend
+
+- React application built using Vite.
+- Nginx serves the production frontend.
+- Nginx forwards API requests to the backend Kubernetes Service.
+
+### 2. Backend
+
+- Python application using FastAPI.
+- Runs using Uvicorn.
+- Exposes the application API on port 8000.
+- Connects to the MySQL database.
+
+### 3. Database
+
+- MySQL 8.0.
+- Stores application data.
+- Database credentials are configured outside the source code.
+
+## Project Directory Structure
+
+```text
+Devops-project/
+│
+├── college-dashboard-docker/
+│   ├── backend/
+│   │   └── Dockerfile
+│   │
+│   ├── frontend/
+│   │   ├── Dockerfile
+│   │   ├── Dockerfile.k8s
+│   │   ├── nginx.conf
+│   │   └── nginx-k8s.conf
+│   │
+│   └── docker-compose.yml
+│
+├── kubernetes/
+│   ├── backend-deployment.yml
+│   ├── backend-service.yml
+│   ├── frontend-deployment.yml
+│   └── frontend-service.yml
+│
+├── Jenkinsfile
+├── .gitignore
+└── README.md
 ```
 
-## Integrate with your tools
+## CI/CD Pipeline
 
-* [Set up project integrations](https://gitlab.com/chyaterahul/college-dashboard-devops/-/settings/integrations)
+The Jenkins pipeline is defined in the `Jenkinsfile`.
 
-## Collaborate with your team
+### Pipeline Stages
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+**1. Checkout**
 
-## Test and Deploy
+Jenkins retrieves the latest source code from GitHub.
 
-Use the built-in continuous integration in GitLab.
+**2. Build Backend Image**
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Builds the backend Docker image.
 
-***
+**3. Build Frontend Image**
 
-# Editing this README
+Builds the Kubernetes-specific frontend image using `Dockerfile.k8s`.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**4. Export Images**
 
-## Suggestions for a good README
+Exports Docker images as TAR archives using `docker save`.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**5. Import Images into K3s**
 
-## Name
-Choose a self-explaining name for your project.
+Imports the exported images into the K3s container runtime.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**6. Deploy to Kubernetes**
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Applies Kubernetes manifests and restarts the frontend and backend Deployments.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**7. Verify Deployment**
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Checks Kubernetes rollout status and tests the application health endpoint.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+The pipeline also removes temporary image archives after a successful deployment.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+## Kubernetes Configuration
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+The application uses the following Kubernetes resources:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+| Resource | Type | Purpose |
+|---|---|---|
+| college-backend | Deployment | Runs backend Pods |
+| college-frontend | Deployment | Runs frontend Pods |
+| college-backend-service | ClusterIP | Internal backend communication |
+| college-frontend-service | NodePort | Frontend access |
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### Application Ports
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+| Component | Port |
+|---|---:|
+| Frontend container | 80 |
+| Frontend NodePort | 30080 |
+| Backend API | 8000 |
+| MySQL | 3306 |
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+The frontend communicates with the backend using the internal Kubernetes Service:
 
-## License
-For open source projects, say how it is licensed.
+```text
+college-backend-service:8000
+```
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
-# Jenkins webhook test
-# Jenkins webhook test2
+## Deployment Workflow
+
+The automated workflow is:
+
+1. Developer pushes changes to GitHub.
+2. GitHub sends a webhook notification to Jenkins.
+3. Jenkins checks out the latest code.
+4. Jenkins builds backend and frontend Docker images.
+5. Jenkins exports and imports images into K3s.
+6. Kubernetes manifests are applied.
+7. Deployments are restarted.
+8. Jenkins waits for successful rollouts.
+9. Jenkins checks the application health endpoint.
+
+## Useful Commands
+
+### Docker
+
+```bash
+docker ps
+docker images
+docker compose ps
+docker compose logs
+```
+
+### Kubernetes
+
+```bash
+k3s kubectl get pods
+k3s kubectl get deployments
+k3s kubectl get services
+k3s kubectl get nodes
+```
+
+Check backend logs:
+
+```bash
+k3s kubectl logs deployment/college-backend
+```
+
+Check frontend logs:
+
+```bash
+k3s kubectl logs deployment/college-frontend
+```
+
+Check deployment rollout:
+
+```bash
+k3s kubectl rollout status deployment/college-backend
+k3s kubectl rollout status deployment/college-frontend
+```
+
+### Jenkins
+
+```bash
+sudo systemctl status jenkins
+sudo systemctl restart jenkins
+```
+
+## Health Check
+
+The application health endpoint is:
+
+```text
+http://<EC2-PRIVATE-IP>:30080/api/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok",
+  "timestamp": "application timestamp"
+}
+```
+
+Jenkins uses this endpoint to verify application availability after deployment.
+
+## Security Considerations
+
+- Database credentials are stored outside the Git repository.
+- Kubernetes database credentials are managed through Kubernetes Secrets.
+- Jenkins uses a dedicated Kubernetes ServiceAccount with restricted RBAC permissions.
+- Jenkins Kubernetes access is configured using a dedicated kubeconfig.
+- A restricted sudo wrapper is used for importing images into K3s.
+- MySQL is not exposed publicly through the EC2 Security Group.
+- Sensitive files, credentials, and database backups should not be committed to GitHub.
+
+## Current Project Status
+
+The following components have been implemented and tested:
+
+- [x] AWS EC2 environment
+- [x] Docker application containerization
+- [x] Docker Compose deployment
+- [x] Kubernetes K3s installation
+- [x] Kubernetes frontend and backend Deployments
+- [x] Kubernetes Services
+- [x] Jenkins installation and configuration
+- [x] GitHub webhook integration
+- [x] Automated Docker image builds
+- [x] Automated K3s image imports
+- [x] Automated Kubernetes deployment
+- [x] Kubernetes rollout verification
+- [x] Application health check
+- [x] Successful end-to-end CI/CD pipeline
+
+## Future Improvements
+
+- Implement Terraform-based infrastructure provisioning.
+- Add automated unit and integration testing.
+- Integrate SonarQube for code quality analysis.
+- Add Trivy container image vulnerability scanning.
+- Implement Prometheus and Grafana monitoring.
+- Improve deployment rollback and recovery.
+- Introduce a managed Kubernetes platform when required.
+
+## Learning Outcomes
+
+Through this project, I gained practical experience in:
+
+- Linux server administration.
+- AWS EC2 deployment.
+- Git and GitHub version control.
+- Docker image creation and container management.
+- Jenkins CI/CD pipeline development.
+- GitHub webhook integration.
+- Kubernetes Deployments, Services, and Pods.
+- Container image management in K3s.
+- Troubleshooting application and deployment failures.
+- Automated application health verification.
+
+## Author
+
+**Rahul Chyate**
+
+BCA Graduate | Aspiring AWS Cloud / DevOps Engineer
+
+
