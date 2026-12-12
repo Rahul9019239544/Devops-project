@@ -82,7 +82,8 @@ pipeline {
                     k3s kubectl --kubeconfig="$KUBECONFIG" \
                     rollout status deployment/college-frontend --timeout=180s
 
-                    curl -fsS http://localhost:30080/api/health
+                    NODE_IP=$(hostname -I | awk '{print $1}')
+                    curl -fsS "http://${NODE_IP}:30080/api/health"
                 '''
             }
         }
